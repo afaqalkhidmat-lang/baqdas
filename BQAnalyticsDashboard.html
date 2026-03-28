@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bano Qabil Dynamic Analytics Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #2D8E84;
+    --primary-light: rgba(45,142,132,0.08);
+    --primary-border: rgba(45,142,132,0.24);
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #0F172A;
+    --subtext: #64748B;
+    --success: #22C55E;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+    --slate100: #F1F5F9;
+    --slate200: #E2E8F0;
+    --slate300: #CBD5E1;
+    --slate400: #94A3B8;
+    --slate500: #64748B;
+    --slate600: #475569;
+    --slate700: #334155;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  .container { max-width: 1600px; margin: 0 auto; padding: 24px; }
+
+  /* HEADER */
+  .header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+  .header-badges { display: flex; gap: 8px; margin-bottom: 12px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: white; font-size: 12px; font-weight: 500; color: var(--subtext);
+  }
+  .badge.primary { border-color: var(--primary); color: var(--primary); }
+  .header h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); }
+  .header p { margin-top: 8px; font-size: 13px; color: var(--subtext); line-height: 1.6; max-width: 640px; }
+  .btn-export {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--primary); color: white; border: none;
+    padding: 10px 18px; border-radius: 12px; font-size: 14px; font-weight: 500;
+    cursor: pointer; white-space: nowrap; font-family: inherit;
+    transition: opacity 0.2s;
+  }
+  .btn-export:hover { opacity: 0.9; }
+
+  .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+  .filter-label {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    border: 1px solid var(--border); border-radius: 12px; font-size: 13px; font-weight: 500;
+  }
+  .filter-pill {
+    padding: 7px 14px; border-radius: 12px; border: 1px solid var(--border);
+    background: white; font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s; font-family: inherit;
+  }
+  .filter-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .filter-pill:hover:not(.active) { background: var(--slate100); }
+
+  /* NAV TABS */
+  .nav-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 20px;
+  }
+  .tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--slate100); border-radius: 16px; padding: 4px;
+    max-width: 640px; width: 100%;
+  }
+  .tab {
+    padding: 9px 16px; border-radius: 12px; border: none; background: transparent;
+    font-size: 13px; font-weight: 500; cursor: pointer; color: var(--subtext);
+    transition: all 0.2s; font-family: inherit;
+  }
+  .tab.active { background: var(--primary); color: white; }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  .selects { display: flex; gap: 10px; }
+  .select-wrap select {
+    appearance: none; padding: 9px 32px 9px 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: white; font-size: 13px; font-weight: 500;
+    color: var(--text); font-family: inherit; cursor: pointer; width: 160px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .section-header h2 { font-size: 16px; font-weight: 600; color: var(--text); }
+  .section-header p { font-size: 13px; color: var(--subtext); margin-top: 2px; }
+
+  /* KPI ROW */
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .kpi-top { display: flex; align-items: flex-start; justify-content: space-between; }
+  .kpi-label { font-size: 12px; font-weight: 500; color: var(--subtext); margin-bottom: 8px; }
+  .kpi-value { font-size: 28px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); }
+  .kpi-delta {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 600; padding: 2px 7px;
+    border-radius: 999px; border: 1px solid var(--border); background: white; margin-left: 6px;
+  }
+  .kpi-delta.up { color: var(--success); }
+  .kpi-delta.down { color: var(--danger); }
+  .kpi-icon {
+    width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--slate100); display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .kpi-icon.highlight { background: var(--primary-light); border-color: var(--primary-border); }
+
+  /* GRID LAYOUTS */
+  .grid-12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; margin-bottom: 24px; }
+  .col-7 { grid-column: span 7; }
+  .col-5 { grid-column: span 5; }
+  .col-8 { grid-column: span 8; }
+  .col-4 { grid-column: span 4; }
+
+  /* CARDS */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden;
+  }
+  .card-header { padding: 20px 20px 0; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-body { padding: 16px 20px 20px; }
+
+  /* CHART WRAPPER */
+  .chart-wrap { position: relative; }
+
+  /* HEATMAP */
+  .heatmap-container { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+  .heatmap-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .heatmap-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .heatmap-sub { font-size: 11px; color: var(--subtext); margin-top: 2px; }
+  .heatmap-grid { display: grid; gap: 8px; }
+  .heatmap-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .heatmap-cell {
+    height: 48px; border-radius: 12px; border: 1px solid var(--border);
+    cursor: pointer; transition: transform 0.15s;
+    position: relative;
+  }
+  .heatmap-cell:hover { transform: scale(1.05); }
+  .heatmap-cell:hover::after {
+    content: attr(data-score);
+    position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+    background: var(--text); color: white; font-size: 11px; padding: 3px 7px;
+    border-radius: 6px; white-space: nowrap;
+  }
+  .heatmap-legend { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--subtext); }
+
+  /* STAT GRID */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .stat-box { border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .stat-key { font-size: 11px; color: var(--subtext); }
+  .stat-val { font-size: 13px; font-weight: 600; color: var(--text); margin-top: 4px; }
+
+  /* DONUT CARD */
+  .donut-layout { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: center; }
+  .legend-list { display: flex; flex-direction: column; gap: 10px; }
+  .legend-item {
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px;
+  }
+  .legend-dot-label { display: flex; align-items: center; gap: 8px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-name { font-size: 13px; color: var(--text); }
+  .legend-val { font-size: 13px; font-weight: 600; color: var(--text); }
+
+  /* FUNNEL */
+  .funnel-wrap { padding: 8px 0; }
+  .funnel-step { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .funnel-bar-wrap { flex: 1; }
+  .funnel-bar {
+    height: 40px; border-radius: 8px; display: flex; align-items: center;
+    padding: 0 12px; transition: width 0.6s ease;
+  }
+  .funnel-bar-label { font-size: 12px; font-weight: 500; color: white; white-space: nowrap; }
+  .funnel-meta { width: 110px; text-align: right; }
+  .funnel-stage { font-size: 12px; color: var(--subtext); }
+  .funnel-count { font-size: 14px; font-weight: 600; color: var(--text); }
+
+  /* PROGRESS */
+  .progress-list { display: flex; flex-direction: column; gap: 16px; }
+  .progress-row-header { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .progress-track { height: 8px; background: var(--slate200); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; transition: width 0.8s ease; }
+
+  /* INSIGHTS */
+  .insight-list { display: flex; flex-direction: column; gap: 10px; }
+  .insight-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .insight-key { font-size: 11px; color: var(--subtext); }
+  .insight-val { font-size: 13px; font-weight: 600; margin-top: 4px; }
+
+  /* FOOTER CARDS */
+  .footer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+  .footer-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .footer-icon {
+    width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--slate100); display: flex; align-items: center; justify-content: center;
+    font-size: 16px; margin-bottom: 12px;
+  }
+  .footer-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .footer-text { font-size: 12px; color: var(--subtext); margin-top: 4px; line-height: 1.5; }
+
+  /* SCREEN */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* TREND LEGEND */
+  .chart-legend { display: flex; gap: 16px; margin-top: 12px; }
+  .chart-legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--subtext); }
+  .chart-legend-dot { width: 24px; height: 3px; border-radius: 2px; }
+
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .grid-12 { grid-template-columns: 1fr; }
+    .col-7, .col-5, .col-8, .col-4 { grid-column: span 1; }
+    .footer-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .tabs { max-width: 100%; font-size: 12px; }
+    .selects { display: none; }
+    .donut-layout { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr; }
+    .nav-row { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header-badges">
+          <span class="badge primary">National Youth Skill Development Program</span>
+          <span class="badge">Pakistan</span>
+        </div>
+        <h1>Bano Qabil Dynamic Analytics Dashboard</h1>
+        <p>Executive-grade monitoring across districts, centers, admissions, academic flow, workforce outcomes, and MEQA quality signals.</p>
+      </div>
+      <button class="btn-export">Export Report ↗</button>
+    </div>
+    <div class="filter-row">
+      <div class="filter-label">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+        Global Filters
+      </div>
+      <button class="filter-pill active">Country</button>
+      <button class="filter-pill">Province</button>
+      <button class="filter-pill">Region</button>
+      <button class="filter-pill">District</button>
+      <button class="filter-pill">Gender</button>
+      <button class="filter-pill">Course</button>
+      <button class="filter-pill">Session</button>
+    </div>
+  </div>
+
+  <!-- NAV ROW -->
+  <div class="nav-row">
+    <div class="tabs">
+      <button class="tab active" data-tab="overview">Overview</button>
+      <button class="tab" data-tab="admissions">Admissions</button>
+      <button class="tab" data-tab="outcomes">Outcomes</button>
+      <button class="tab" data-tab="operations">Operations</button>
+    </div>
+    <div class="selects">
+      <div class="select-wrap">
+        <select><option>Pakistan</option></select>
+      </div>
+      <div class="select-wrap">
+        <select><option>All Courses</option></select>
+      </div>
+      <div class="select-wrap">
+        <select><option>2026 Session</option></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION HEADER -->
+  <div class="section-header">
+    <div>
+      <h2 id="screen-title">Overview screen</h2>
+      <p id="screen-subtitle">Active districts, reach, applicants, registrations, and national trend intelligence.</p>
+    </div>
+    <span class="badge" id="screen-badge">National Overview</span>
+  </div>
+
+  <!-- KPI ROW (shared) -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <div>
+          <div class="kpi-label">Active Districts</div>
+          <div class="kpi-value">96 <span class="kpi-delta up">↑ +8.4%</span></div>
+        </div>
+        <div class="kpi-icon">📍</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <div>
+          <div class="kpi-label">Applicants</div>
+          <div class="kpi-value">97.3K <span class="kpi-delta up">↑ +12.1%</span></div>
+        </div>
+        <div class="kpi-icon">👥</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <div>
+          <div class="kpi-label">Enrolled Students</div>
+          <div class="kpi-value">42.8K <span class="kpi-delta up">↑ +6.8%</span></div>
+        </div>
+        <div class="kpi-icon highlight">🎓</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <div>
+          <div class="kpi-label">Earners</div>
+          <div class="kpi-value">11.4K <span class="kpi-delta up">↑ +3.2%</span></div>
+        </div>
+        <div class="kpi-icon">💼</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <div>
+          <div class="kpi-label">Trainer Ratio</div>
+          <div class="kpi-value">1:31 <span class="kpi-delta down">↓ -2.4%</span></div>
+        </div>
+        <div class="kpi-icon">✅</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== OVERVIEW ===== -->
+  <div class="screen active" id="screen-overview">
+    <div class="grid-12">
+      <div class="col-7">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Active Districts Coverage</div></div>
+          <div class="card-body">
+            <div class="heatmap-container">
+              <div class="heatmap-top">
+                <div>
+                  <div class="heatmap-title">Pakistan Coverage View</div>
+                  <div class="heatmap-sub">Heat intensity indicates district activity and expansion readiness</div>
+                </div>
+                <span class="badge primary" style="font-size:11px;">Top: Punjab</span>
+              </div>
+              <div class="heatmap-grid" id="heatmap"></div>
+              <div class="heatmap-legend"><span>Lower coverage</span><span>Higher coverage</span></div>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-box"><div class="stat-key">Covered</div><div class="stat-val">96 districts</div></div>
+              <div class="stat-box"><div class="stat-key">High activity</div><div class="stat-val">31 districts</div></div>
+              <div class="stat-box"><div class="stat-key">Expansion potential</div><div class="stat-val">18 districts</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="card" style="height:100%;">
+          <div class="card-header"><div class="card-title">Province Performance Comparison</div></div>
+          <div class="card-body">
+            <div class="chart-wrap"><canvas id="provinceBar" height="280"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-12">
+      <div class="col-7">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Applicant to Enrollment Trend</div></div>
+          <div class="card-body">
+            <div class="chart-wrap"><canvas id="trendLine" height="260"></canvas></div>
+            <div class="chart-legend">
+              <div class="chart-legend-item"><div class="chart-legend-dot" style="background:#94A3B8"></div>Applicants</div>
+              <div class="chart-legend-item"><div class="chart-legend-dot" style="background:#475569"></div>Registered</div>
+              <div class="chart-legend-item"><div class="chart-legend-dot" style="background:#2D8E84"></div>Enrolled</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Applicant Gender Distribution</div></div>
+          <div class="card-body">
+            <div class="donut-layout">
+              <div><canvas id="genderDonut" width="180" height="180"></canvas></div>
+              <div class="legend-list">
+                <div class="legend-item">
+                  <div class="legend-dot-label"><span class="legend-dot" style="background:#94A3B8"></span><span class="legend-name">Male</span></div>
+                  <span class="legend-val">58%</span>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-dot-label"><span class="legend-dot" style="background:#2D8E84"></span><span class="legend-name">Female</span></div>
+                  <span class="legend-val">39%</span>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-dot-label"><span class="legend-dot" style="background:#E2E8F0"></span><span class="legend-name">Other</span></div>
+                  <span class="legend-val">3%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ADMISSIONS ===== -->
+  <div class="screen" id="screen-admissions">
+    <div class="grid-12">
+      <div class="col-7">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Registration to Enrollment Funnel</div></div>
+          <div class="card-body">
+            <div class="funnel-wrap" id="funnel"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Test Outcome Distribution</div></div>
+          <div class="card-body">
+            <div class="donut-layout">
+              <div><canvas id="testDonut" width="180" height="180"></canvas></div>
+              <div class="legend-list">
+                <div class="legend-item">
+                  <div class="legend-dot-label"><span class="legend-dot" style="background:#2D8E84"></span><span class="legend-name">Passed</span></div>
+                  <span class="legend-val">69%</span>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-dot-label"><span class="legend-dot" style="background:#CBD5E1"></span><span class="legend-name">Failed</span></div>
+                  <span class="legend-val">31%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-12">
+      <div class="col-8">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Tests Pass / Fail by Province</div></div>
+          <div class="card-body"><canvas id="provincePassBar" height="240"></canvas></div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" style="display:flex;align-items:center;gap:6px;">
+              ✨ Smart Highlights
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="insight-list">
+              <div class="insight-item"><div class="insight-key">Top performing province</div><div class="insight-val" style="color:#2D8E84">Punjab</div></div>
+              <div class="insight-item"><div class="insight-key">Best application growth</div><div class="insight-val" style="color:#22C55E">+18.2% this session</div></div>
+              <div class="insight-item"><div class="insight-key">Highest pass rate risk</div><div class="insight-val" style="color:#F59E0B">Balochistan – needs intervention</div></div>
+              <div class="insight-item"><div class="insight-key">Lowest trainer ratio</div><div class="insight-val" style="color:#EF4444">1:44 in South Sindh</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== OUTCOMES ===== -->
+  <div class="screen" id="screen-outcomes">
+    <div class="grid-12">
+      <div class="col-7">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Graduate vs Earner Comparison</div></div>
+          <div class="card-body"><canvas id="graduateBar" height="260"></canvas></div>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Income Distribution of Earners</div></div>
+          <div class="card-body"><canvas id="incomeBar" height="260"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-12">
+      <div class="col-8">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Applicant to Enrollment Trend</div></div>
+          <div class="card-body">
+            <canvas id="trendLine2" height="230"></canvas>
+            <div class="chart-legend">
+              <div class="chart-legend-item"><div class="chart-legend-dot" style="background:#94A3B8"></div>Applicants</div>
+              <div class="chart-legend-item"><div class="chart-legend-dot" style="background:#475569"></div>Registered</div>
+              <div class="chart-legend-item"><div class="chart-legend-dot" style="background:#2D8E84"></div>Enrolled</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header"><div class="card-title" style="display:flex;align-items:center;gap:6px;">✨ Smart Highlights</div></div>
+          <div class="card-body">
+            <div class="insight-list">
+              <div class="insight-item"><div class="insight-key">Top performing province</div><div class="insight-val" style="color:#2D8E84">Punjab</div></div>
+              <div class="insight-item"><div class="insight-key">Best application growth</div><div class="insight-val" style="color:#22C55E">+18.2% this session</div></div>
+              <div class="insight-item"><div class="insight-key">Highest pass rate risk</div><div class="insight-val" style="color:#F59E0B">Balochistan – needs intervention</div></div>
+              <div class="insight-item"><div class="insight-key">Lowest trainer ratio</div><div class="insight-val" style="color:#EF4444">1:44 in South Sindh</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== OPERATIONS ===== -->
+  <div class="screen" id="screen-operations">
+    <div class="grid-12">
+      <div class="col-7">
+        <div class="card">
+          <div class="card-header"><div class="card-title">BQ Centers Capacity Distribution</div></div>
+          <div class="card-body"><canvas id="centersBar" height="260"></canvas></div>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Trainer Education Profile</div></div>
+          <div class="card-body"><canvas id="trainerBar" height="260"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-12">
+      <div class="col-8">
+        <div class="card">
+          <div class="card-header"><div class="card-title">MEQA Compliance Snapshot</div></div>
+          <div class="card-body">
+            <div class="progress-list">
+              <div>
+                <div class="progress-row-header"><span>Regional performance score</span><span style="font-weight:600;color:#2D8E84">92%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:92%;background:#2D8E84"></div></div>
+              </div>
+              <div>
+                <div class="progress-row-header"><span>Center compliance</span><span style="font-weight:600;color:#22C55E">86%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:86%;background:#22C55E"></div></div>
+              </div>
+              <div>
+                <div class="progress-row-header"><span>Infrastructure compliance</span><span style="font-weight:600;color:#F59E0B">74%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:74%;background:#F59E0B"></div></div>
+              </div>
+              <div>
+                <div class="progress-row-header"><span>Attendance verification</span><span style="font-weight:600;color:#EF4444">69%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:69%;background:#EF4444"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <div class="card-header"><div class="card-title" style="display:flex;align-items:center;gap:6px;">✨ Smart Highlights</div></div>
+          <div class="card-body">
+            <div class="insight-list">
+              <div class="insight-item"><div class="insight-key">Top performing province</div><div class="insight-val" style="color:#2D8E84">Punjab</div></div>
+              <div class="insight-item"><div class="insight-key">Best application growth</div><div class="insight-val" style="color:#22C55E">+18.2% this session</div></div>
+              <div class="insight-item"><div class="insight-key">Highest pass rate risk</div><div class="insight-val" style="color:#F59E0B">Balochistan – needs intervention</div></div>
+              <div class="insight-item"><div class="insight-key">Lowest trainer ratio</div><div class="insight-val" style="color:#EF4444">1:44 in South Sindh</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER CARDS -->
+  <div class="footer-grid">
+    <div class="footer-card">
+      <div class="footer-icon">📊</div>
+      <div class="footer-title">KPI Card</div>
+      <div class="footer-text">Trend arrows, compact metadata, emphasis only on critical metric.</div>
+    </div>
+    <div class="footer-card">
+      <div class="footer-icon">🔽</div>
+      <div class="footer-title">Filter Chips</div>
+      <div class="footer-text">Primary color reserved for active selection state only.</div>
+    </div>
+    <div class="footer-card">
+      <div class="footer-icon">✅</div>
+      <div class="footer-title">Insight Tooltips</div>
+      <div class="footer-text">Every chart segment supports context-based drill-down insight.</div>
+    </div>
+    <div class="footer-card">
+      <div class="footer-icon">📖</div>
+      <div class="footer-title">Auto Layout</div>
+      <div class="footer-text">12-column desktop grid, consistent 8px spacing rhythm, developer-ready composition.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const PRIMARY = '#2D8E84';
+const SLATE300 = '#CBD5E1';
+const SLATE400 = '#94A3B8';
+const SLATE500 = '#64748B';
+const SLATE600 = '#475569';
+const BORDER = '#E2E8F0';
+
+const chartDefaults = {
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: '#fff', borderColor: BORDER, borderWidth: 1,
+      titleColor: '#0F172A', bodyColor: '#64748B', padding: 10,
+      cornerRadius: 10,
+    }
+  },
+  scales: {
+    x: { grid: { display: false }, border: { display: false }, ticks: { color: SLATE500, font: { size: 12, family: 'DM Sans' } } },
+    y: { grid: { color: '#E2E8F0' }, border: { display: false }, ticks: { color: SLATE500, font: { size: 12, family: 'DM Sans' } } }
+  }
+};
+
+/* HEATMAP */
+const districtHeat = [[86,74,68,45,34],[91,78,72,52,38],[88,81,69,49,33],[93,84,73,57,41]];
+const heatmapEl = document.getElementById('heatmap');
+districtHeat.forEach(row => {
+  const rowEl = document.createElement('div');
+  rowEl.className = 'heatmap-row';
+  row.forEach(v => {
+    const cell = document.createElement('div');
+    cell.className = 'heatmap-cell';
+    const alpha = 0.12 + v / 120;
+    cell.style.background = `rgba(45,142,132,${alpha})`;
+    cell.setAttribute('data-score', `Score: ${v}`);
+    rowEl.appendChild(cell);
+  });
+  heatmapEl.appendChild(rowEl);
+});
+
+/* PROVINCE BAR */
+new Chart(document.getElementById('provinceBar'), {
+  type: 'bar',
+  data: {
+    labels: ['Punjab','Sindh','KP','Balochistan','ICT','AJK','GB'],
+    datasets: [{
+      data: [17840,9015,7030,2120,1110,1280,760],
+      backgroundColor: [PRIMARY,SLATE300,SLATE300,SLATE300,SLATE300,SLATE300,SLATE300],
+      borderRadius: 10,
+    }]
+  },
+  options: { ...chartDefaults, responsive: true }
+});
+
+/* TREND LINE */
+const trendData = {
+  labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'],
+  datasets: [
+    { label:'Applicants', data:[8200,9100,10800,12400,13600,14850,15900,17120], borderColor:SLATE400, tension:0.4, fill:false, pointRadius:0, borderWidth:3 },
+    { label:'Registered', data:[6200,7010,8200,9100,9980,11050,11800,12640], borderColor:SLATE600, tension:0.4, fill:false, pointRadius:0, borderWidth:3 },
+    { label:'Enrolled', data:[3100,3400,3980,4470,5200,5850,6400,6940], borderColor:PRIMARY, tension:0.4, fill:false, pointRadius:0, borderWidth:3 },
+  ]
+};
+new Chart(document.getElementById('trendLine'), { type:'line', data:trendData, options:{ ...chartDefaults, responsive:true } });
+new Chart(document.getElementById('trendLine2'), { type:'line', data:trendData, options:{ ...chartDefaults, responsive:true } });
+
+/* GENDER DONUT */
+new Chart(document.getElementById('genderDonut'), {
+  type: 'doughnut',
+  data: { labels:['Male','Female','Other'], datasets:[{ data:[58,39,3], backgroundColor:[SLATE400,PRIMARY,'#E2E8F0'], borderWidth:2, borderColor:'#fff', hoverOffset:4 }] },
+  options: { responsive:false, plugins:{ legend:{ display:false }, tooltip:{ backgroundColor:'#fff', borderColor:BORDER, borderWidth:1, titleColor:'#0F172A', bodyColor:SLATE500, cornerRadius:10 } }, cutout:'65%' }
+});
+
+/* TEST DONUT */
+new Chart(document.getElementById('testDonut'), {
+  type: 'doughnut',
+  data: { labels:['Passed','Failed'], datasets:[{ data:[69,31], backgroundColor:[PRIMARY,SLATE300], borderWidth:2, borderColor:'#fff', hoverOffset:4 }] },
+  options: { responsive:false, plugins:{ legend:{ display:false }, tooltip:{ backgroundColor:'#fff', borderColor:BORDER, borderWidth:1, titleColor:'#0F172A', bodyColor:SLATE500, cornerRadius:10 } }, cutout:'65%' }
+});
+
+/* FUNNEL */
+const funnelData = [
+  { stage:'Registered', value:38120, fill:'#CBD5E1' },
+  { stage:'Test Passed', value:16980, fill:'#94A3B8' },
+  { stage:'Interviewed', value:12460, fill:'#64748B' },
+  { stage:'Enrolled', value:8420, fill:PRIMARY },
+];
+const max = funnelData[0].value;
+const funnelEl = document.getElementById('funnel');
+funnelData.forEach(item => {
+  const pct = Math.round((item.value / max) * 100);
+  funnelEl.innerHTML += `
+    <div class="funnel-step">
+      <div class="funnel-bar-wrap">
+        <div class="funnel-bar" style="width:${pct}%;background:${item.fill}">
+          <span class="funnel-bar-label">${item.stage}</span>
+        </div>
+      </div>
+      <div class="funnel-meta">
+        <div class="funnel-count">${item.value.toLocaleString()}</div>
+        <div class="funnel-stage">${pct}% of total</div>
+      </div>
+    </div>`;
+});
+
+/* PROVINCE PASS BAR */
+new Chart(document.getElementById('provincePassBar'), {
+  type: 'bar',
+  data: {
+    labels: ['Punjab','Sindh','KP','Balochistan','ICT','AJK','GB'],
+    datasets:[{ data:[11040,9720,9360,7560,8880,8400,8160], backgroundColor:[PRIMARY,SLATE300,SLATE300,SLATE300,SLATE300,SLATE300,SLATE300], borderRadius:10 }]
+  },
+  options: { ...chartDefaults, responsive:true }
+});
+
+/* GRADUATE BAR */
+new Chart(document.getElementById('graduateBar'), {
+  type:'bar',
+  data:{
+    labels:['Punjab','Sindh','KP','Balochistan','ICT','AJK','GB'],
+    datasets:[
+      { label:'Enrolled', data:[17840,9015,7030,2120,1110,1280,760], backgroundColor:SLATE300, borderRadius:10 },
+      { label:'Centers', data:[124,63,49,24,7,11,8], backgroundColor:PRIMARY, borderRadius:10 }
+    ]
+  },
+  options:{ ...chartDefaults, responsive:true }
+});
+
+/* INCOME BAR */
+new Chart(document.getElementById('incomeBar'), {
+  type:'bar',
+  data:{
+    labels:['0–25k','25k–50k','50k–100k','100k+'],
+    datasets:[{ data:[26,34,23,17], backgroundColor:[SLATE300,PRIMARY,SLATE300,SLATE300], borderRadius:10 }]
+  },
+  options:{ ...chartDefaults, responsive:true }
+});
+
+/* CENTERS BAR */
+new Chart(document.getElementById('centersBar'), {
+  type:'bar',
+  data:{
+    labels:['Punjab','Sindh','KP','Balochistan','ICT','AJK','GB'],
+    datasets:[{ data:[124,63,49,24,7,11,8], backgroundColor:[PRIMARY,SLATE300,SLATE300,SLATE300,SLATE300,SLATE300,SLATE300], borderRadius:10 }]
+  },
+  options:{ ...chartDefaults, responsive:true }
+});
+
+/* TRAINER BAR */
+new Chart(document.getElementById('trainerBar'), {
+  type:'bar',
+  data:{
+    labels:['Intermediate','Bachelor','Master','Other'],
+    datasets:[{ data:[18,41,29,12], backgroundColor:[SLATE300,PRIMARY,SLATE300,SLATE300], borderRadius:10 }]
+  },
+  options:{ ...chartDefaults, responsive:true }
+});
+
+/* TAB SWITCHING */
+const screenMeta = {
+  overview: { title:'Overview screen', subtitle:'Active districts, reach, applicants, registrations, and national trend intelligence.', badge:'National Overview' },
+  admissions: { title:'Admissions screen', subtitle:'Conversion funnel from application to interview and enrollment with test analytics.', badge:'Admissions & Conversion' },
+  outcomes: { title:'Outcomes screen', subtitle:'Graduation, earnings, and impact distribution for donor and leadership reporting.', badge:'Outcomes & Workforce Impact' },
+  operations: { title:'Operations screen', subtitle:'Centers, trainer strength, capacity monitoring, and MEQA compliance.', badge:'Operations & Quality' },
+};
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const t = tab.dataset.tab;
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + t).classList.add('active');
+    const m = screenMeta[t];
+    document.getElementById('screen-title').textContent = m.title;
+    document.getElementById('screen-subtitle').textContent = m.subtitle;
+    document.getElementById('screen-badge').textContent = m.badge;
+  });
+});
+
+document.querySelectorAll('.filter-pill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('.filter-pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
